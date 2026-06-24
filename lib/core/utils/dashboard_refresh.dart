@@ -22,6 +22,13 @@ Future<void> refreshInsightsDashboard(
   await read(insightsNotifierProvider.notifier).loadInsights(silent: silent, period: period);
 }
 
+Future<void> refreshBudgetsDashboard(RefReader read, {bool silent = true}) async {
+  await Future.wait([
+    read(budgetsNotifierProvider.notifier).loadBudgets(silent: silent),
+    read(expensesNotifierProvider.notifier).loadCategories(),
+  ]);
+}
+
 Future<void> refreshAllDashboards(RefReader read, {bool silent = true}) async {
   await Future.wait([
     refreshHomeDashboard(read, silent: silent),

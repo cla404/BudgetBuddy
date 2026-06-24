@@ -8,6 +8,7 @@ import 'core/theme/theme_notifier.dart';
 import 'features/auth/presentation/providers/auth_notifier.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
 import 'features/auth/presentation/screens/register_screen.dart';
+import 'features/budgets/presentation/screens/budgets_screen.dart';
 import 'features/budgets/presentation/screens/settings_screen.dart';
 import 'features/expenses/domain/entities/expense.dart';
 import 'features/expenses/presentation/screens/add_expense_screen.dart';
@@ -60,6 +61,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/insights',
                 builder: (context, state) => const InsightsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/budgets',
+                builder: (context, state) => const BudgetsScreen(),
               ),
             ],
           ),

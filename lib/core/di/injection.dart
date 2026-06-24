@@ -111,6 +111,14 @@ final getCategoriesUseCaseProvider = Provider<GetCategoriesUseCase>((ref) {
   return GetCategoriesUseCase(ref.watch(expenseRepositoryProvider));
 });
 
+final createCategoryUseCaseProvider = Provider<CreateCategoryUseCase>((ref) {
+  return CreateCategoryUseCase(ref.watch(expenseRepositoryProvider));
+});
+
+final deleteCategoryUseCaseProvider = Provider<DeleteCategoryUseCase>((ref) {
+  return DeleteCategoryUseCase(ref.watch(expenseRepositoryProvider));
+});
+
 // Insights use cases
 final getInsightsUseCaseProvider = Provider<GetInsightsUseCase>((ref) {
   return GetInsightsUseCase(ref.watch(insightsRepositoryProvider));

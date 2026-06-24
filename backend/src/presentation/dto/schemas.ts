@@ -11,6 +11,12 @@ export const loginSchema = z.object({
   password: z.string().min(1),
 });
 
+export const createCategorySchema = z.object({
+  name: z.string().min(1).max(50),
+  icon: z.string().min(1).optional(),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+});
+
 export const createExpenseSchema = z.object({
   categoryId: z.string().uuid(),
   amount: z.number().positive(),

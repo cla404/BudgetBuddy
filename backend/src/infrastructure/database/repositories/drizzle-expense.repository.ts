@@ -137,4 +137,13 @@ export class DrizzleExpenseRepository implements ExpenseRepository {
 
     return Number(result?.total ?? 0);
   }
+
+  async countByCategory(categoryId: string, userId: string): Promise<number> {
+    const [result] = await db
+      .select({ count: sql<string>`count(*)` })
+      .from(expenses)
+      .where(and(eq(expenses.categoryId, categoryId), eq(expenses.userId, userId)));
+
+    return Number(result?.count ?? 0);
+  }
 }

@@ -89,3 +89,15 @@ class GetExpensesParams {
   final DateTime? from;
   final DateTime? to;
 }
+
+class CreateCategoryParams {
+  const CreateCategoryParams({
+    required this.name,
+    this.icon,
+    this.color,
+  });
+
+  final String name;
+  final String? icon;
+  final String? color;
+}

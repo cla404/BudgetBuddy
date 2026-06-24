@@ -42,6 +42,12 @@ export function createRoutes(
   router.get('/categories', authMiddleware, (req, res, next) => {
     categoryController.list(req, res).catch(next);
   });
+  router.post('/categories', authMiddleware, (req, res, next) => {
+    categoryController.create(req, res).catch(next);
+  });
+  router.delete('/categories/:id', authMiddleware, (req, res, next) => {
+    categoryController.delete(req, res).catch(next);
+  });
 
   router.get('/budgets', authMiddleware, (req, res, next) => {
     budgetController.list(req, res).catch(next);

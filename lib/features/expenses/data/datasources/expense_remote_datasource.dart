@@ -85,6 +85,27 @@ class ExpenseRemoteDataSource {
     }
   }
 
+  Future<CategoryModel> createCategory(CreateCategoryParams params) async {
+    try {
+      final data = <String, dynamic>{'name': params.name};
+      if (params.icon != null) data['icon'] = params.icon;
+      if (params.color != null) data['color'] = params.color;
+
+      final response = await _dio.post('/categories', data: data);
+      return CategoryModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  Future<void> deleteCategory(String id) async {
+    try {
+      await _dio.delete('/categories/$id');
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
   Exception _handleDioError(DioException e) {
     final message = e.response?.data is Map
         ? (e.response!.data as Map)['error']?.toString() ?? 'Request failed'

@@ -7,8 +7,10 @@ import '../../../../core/theme/theme_notifier.dart';
 import '../../../../core/utils/app_snackbar.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
+import '../../../expenses/domain/entities/expense.dart';
 import '../../../expenses/presentation/providers/expenses_notifier.dart';
-import '../../domain/entities/budget.dart';
+import '../../../expenses/presentation/widgets/add_category_dialog.dart';
+import '../../../expenses/presentation/widgets/category_chip.dart';
 import '../providers/budgets_notifier.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -19,118 +21,53 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  final _amountController = TextEditingController();
-  final _budgetFormKey = GlobalKey();
-  String? _selectedCategoryId;
-  BudgetPeriod _selectedPeriod = BudgetPeriod.monthly;
-  String? _editingBudgetId;
-
   @override
   void initState() {
     super.initState();
     Future.microtask(() {
-      ref.read(budgetsNotifierProvider.notifier).loadBudgets();
       ref.read(expensesNotifierProvider.notifier).loadCategories();
     });
   }
 
-  @override
-  void dispose() {
-    _amountController.dispose();
-    super.dispose();
+  Future<void> _logout() async {
+    await ref.read(authNotifierProvider.notifier).logout();
+    if (mounted) context.go('/login');
   }
 
-  void _clearBudgetForm() {
-    _amountController.clear();
-    setState(() {
-      _selectedCategoryId = null;
-      _selectedPeriod = BudgetPeriod.monthly;
-      _editingBudgetId = null;
-    });
-  }
+  Future<void> _showAddCategoryDialog() async {
+    final params = await AddCategoryDialog.show(context);
+    if (params == null || !mounted) return;
 
-  void _startEditingBudget(Budget budget) {
-    setState(() {
-      _editingBudgetId = budget.id;
-      _amountController.text = budget.amount.toStringAsFixed(2);
-      _selectedCategoryId = budget.categoryId;
-      _selectedPeriod = budget.period;
-    });
+    final category = await ref.read(expensesNotifierProvider.notifier).createCategory(params);
+    if (!mounted) return;
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final context = _budgetFormKey.currentContext;
-      if (context != null) {
-        Scrollable.ensureVisible(
-          context,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOutCubic,
-        );
-      }
-    });
-  }
-
-  Future<void> _saveBudget() async {
-    final amount = double.tryParse(_amountController.text);
-    if (amount == null || amount <= 0) {
-      AppSnackbar.warning(
-        context,
-        title: 'Invalid amount',
-        message: 'Enter a valid budget amount greater than zero.',
-      );
-      return;
-    }
-
-    final notifier = ref.read(budgetsNotifierProvider.notifier);
-    final isEditing = _editingBudgetId != null;
-
-    final success = isEditing
-        ? await notifier.updateBudget(
-            UpdateBudgetParams(
-              id: _editingBudgetId!,
-              categoryId: _selectedCategoryId,
-              amount: amount,
-              period: _selectedPeriod,
-              startDate: DateTime.now(),
-            ),
-          )
-        : await notifier.setBudget(
-            SetBudgetParams(
-              categoryId: _selectedCategoryId,
-              amount: amount,
-              period: _selectedPeriod,
-              startDate: DateTime.now(),
-            ),
-          );
-
-    if (success && mounted) {
-      _clearBudgetForm();
+    if (category != null) {
       AppSnackbar.success(
         context,
-        title: isEditing ? 'Budget updated' : 'Budget saved',
-        message: isEditing
-            ? 'Your budget has been updated successfully.'
-            : 'Your budget has been saved successfully.',
+        title: 'Category added',
+        message: '"${category.name}" is ready to use.',
       );
-    } else if (mounted) {
-      final error = ref.read(budgetsNotifierProvider).error;
+    } else {
+      final error = ref.read(expensesNotifierProvider).error;
       if (error != null) {
         AppSnackbar.failure(
           context,
-          title: isEditing ? 'Could not update budget' : 'Could not save budget',
+          title: 'Could not add category',
           message: error,
         );
       }
     }
   }
 
-  Future<void> _confirmDeleteBudget(Budget budget) async {
-    final label = budget.category?.name ?? 'Overall';
+  Future<void> _confirmDeleteCategory(Category category) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete budget?'),
-        content: Text('Remove the $label ${budget.period.name} budget of \$${budget.amount.toStringAsFixed(2)}?'),
+        title: const Text('Delete category?'),
+        content: Text(
+          'Remove "${category.name}"? This cannot be undone. '
+          'Categories with existing expenses cannot be deleted.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -147,38 +84,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     if (confirmed != true || !mounted) return;
 
-    if (_editingBudgetId == budget.id) {
-      _clearBudgetForm();
-    }
+    final success = await ref.read(expensesNotifierProvider.notifier).deleteCategory(category.id);
+    if (!mounted) return;
 
-    final success = await ref.read(budgetsNotifierProvider.notifier).deleteBudget(budget.id);
-    if (success && mounted) {
+    if (success) {
+      await ref.read(budgetsNotifierProvider.notifier).loadBudgets();
+      if (!mounted) return;
       AppSnackbar.success(
         context,
-        title: 'Budget deleted',
-        message: 'The budget has been removed.',
+        title: 'Category deleted',
+        message: '"${category.name}" has been removed.',
       );
-    } else if (mounted) {
-      final error = ref.read(budgetsNotifierProvider).error;
+    } else {
+      final error = ref.read(expensesNotifierProvider).error;
       if (error != null) {
         AppSnackbar.failure(
           context,
-          title: 'Could not delete budget',
+          title: 'Could not delete category',
           message: error,
         );
       }
     }
   }
 
-  Future<void> _logout() async {
-    await ref.read(authNotifierProvider.notifier).logout();
-    if (mounted) context.go('/login');
-  }
-
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
-    final budgetsState = ref.watch(budgetsNotifierProvider);
     final categoriesState = ref.watch(expensesNotifierProvider);
     final themeMode = ref.watch(themeNotifierProvider);
 
@@ -271,130 +202,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 24),
-        SectionHeader(
-          title: _editingBudgetId == null ? 'Set Budget' : 'Edit Budget',
-          actionLabel: _editingBudgetId == null ? null : 'Cancel',
-          onAction: _editingBudgetId == null ? null : _clearBudgetForm,
-        ),
+        const SectionHeader(title: 'Categories'),
         AppCard(
-          key: _budgetFormKey,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextField(
-                controller: _amountController,
-                decoration: const InputDecoration(
-                  labelText: 'Budget Amount',
-                  prefixText: '\$ ',
-                  hintText: '0.00',
-                ),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String?>(
-                key: ValueKey('budget-cat-$_selectedCategoryId-$_editingBudgetId'),
-                initialValue: _selectedCategoryId,
-                decoration: const InputDecoration(
-                  labelText: 'Category',
-                  hintText: 'Overall (all categories)',
-                ),
-                items: [
-                  const DropdownMenuItem<String?>(value: null, child: Text('Overall')),
-                  ...categoriesState.categories.map(
-                    (c) => DropdownMenuItem(value: c.id, child: Text(c.name)),
-                  ),
-                ],
-                onChanged: (v) => setState(() => _selectedCategoryId = v),
-              ),
-              const SizedBox(height: 16),
               Text(
-                'Period',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
+                'Manage the categories you use when logging expenses.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: context.textSecondary,
                     ),
               ),
-              const SizedBox(height: 8),
-              SegmentedButton<BudgetPeriod>(
-                segments: const [
-                  ButtonSegment(value: BudgetPeriod.weekly, label: Text('Weekly')),
-                  ButtonSegment(value: BudgetPeriod.monthly, label: Text('Monthly')),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  ...categoriesState.categories.map(
+                    (category) => CategoryDisplayChip(
+                      category: category,
+                      onDelete: () => _confirmDeleteCategory(category),
+                    ),
+                  ),
+                  CategoryAddChip(onPressed: _showAddCategoryDialog),
                 ],
-                selected: {_selectedPeriod},
-                onSelectionChanged: (s) => setState(() => _selectedPeriod = s.first),
-              ),
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: budgetsState.isLoading ? null : _saveBudget,
-                child: budgetsState.isLoading
-                    ? const SizedBox(
-                        height: 22,
-                        width: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                      )
-                    : Text(_editingBudgetId == null ? 'Save Budget' : 'Update Budget'),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 24),
-        const SectionHeader(title: 'Active Budgets'),
-        if (budgetsState.budgets.isEmpty)
-          const EmptyState(
-            icon: Icons.savings_outlined,
-            title: 'No budgets yet',
-            subtitle: 'Set a budget above to track your spending limits.',
-          )
-        else
-          ...budgetsState.budgets.map(
-            (b) => AppCard(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.account_balance_wallet_rounded, color: AppColors.primary),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          b.category?.name ?? 'Overall',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        Text(
-                          b.period.name,
-                          style: TextStyle(color: context.textSecondary, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    '\$${b.amount.toStringAsFixed(2)}',
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-                  ),
-                  IconButton(
-                    tooltip: 'Edit budget',
-                    onPressed: () => _startEditingBudget(b),
-                    icon: Icon(Icons.edit_outlined, color: context.textSecondary, size: 20),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  IconButton(
-                    tooltip: 'Delete budget',
-                    onPressed: () => _confirmDeleteBudget(b),
-                    icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFEF4444), size: 20),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ],
-              ),
-            ),
-          ),
         const SizedBox(height: 24),
         OutlinedButton.icon(
           onPressed: _logout,

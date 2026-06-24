@@ -46,3 +46,20 @@ class GetCategoriesUseCase implements UseCase<List<Category>, NoParams> {
   Future<Result<List<Category>>> call(NoParams params) =>
       _repository.getCategories();
 }
+
+class CreateCategoryUseCase implements UseCase<Category, CreateCategoryParams> {
+  CreateCategoryUseCase(this._repository);
+  final ExpenseRepository _repository;
+
+  @override
+  Future<Result<Category>> call(CreateCategoryParams params) =>
+      _repository.createCategory(params);
+}
+
+class DeleteCategoryUseCase implements UseCase<void, String> {
+  DeleteCategoryUseCase(this._repository);
+  final ExpenseRepository _repository;
+
+  @override
+  Future<Result<void>> call(String id) => _repository.deleteCategory(id);
+}

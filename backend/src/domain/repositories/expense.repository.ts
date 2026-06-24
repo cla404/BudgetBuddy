@@ -12,4 +12,5 @@ export interface ExpenseRepository {
   update(id: string, userId: string, data: UpdateExpenseInput): Promise<Expense>;
   delete(id: string, userId: string): Promise<void>;
   getTotalInRange(userId: string, from: Date, to: Date): Promise<number>;
+  countByCategory(categoryId: string, userId: string): Promise<number>;
 }

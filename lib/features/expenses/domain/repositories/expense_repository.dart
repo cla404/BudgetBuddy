@@ -7,4 +7,6 @@ abstract class ExpenseRepository {
   Future<Result<Expense>> updateExpense(UpdateExpenseParams params);
   Future<Result<void>> deleteExpense(String id);
   Future<Result<List<Category>>> getCategories();
+  Future<Result<Category>> createCategory(CreateCategoryParams params);
+  Future<Result<void>> deleteCategory(String id);
 }

@@ -39,14 +39,20 @@ class BudgetsNotifier extends StateNotifier<BudgetsState> {
 
   final Ref _ref;
 
-  Future<void> loadBudgets() async {
-    state = state.copyWith(isLoading: true, error: null);
+  Future<void> loadBudgets({bool silent = false}) async {
+    if (!silent) state = state.copyWith(isLoading: true, error: null);
     final getBudgets = _ref.read(getBudgetsUseCaseProvider);
     final result = await getBudgets(const NoParams());
 
     result.fold(
-      (failure) => state = state.copyWith(isLoading: false, error: failure.message),
-      (budgets) => state = state.copyWith(budgets: budgets, isLoading: false),
+      (failure) => state = state.copyWith(
+        isLoading: silent ? state.isLoading : false,
+        error: failure.message,
+      ),
+      (budgets) => state = state.copyWith(
+        budgets: budgets,
+        isLoading: silent ? state.isLoading : false,
+      ),
     );
   }
 

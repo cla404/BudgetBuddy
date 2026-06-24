@@ -78,4 +78,32 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
       return Left(ServerFailure(e.toString()));
     }
   }
+
+  @override
+  Future<Result<Category>> createCategory(CreateCategoryParams params) async {
+    try {
+      final model = await _remote.createCategory(params);
+      return Right(model.toEntity());
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(e.message));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Result<void>> deleteCategory(String id) async {
+    try {
+      await _remote.deleteCategory(id);
+      return const Right(null);
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(e.message));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
 }

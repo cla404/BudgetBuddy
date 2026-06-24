@@ -23,3 +23,9 @@ Color categoryColor(String? hex) {
   if (hex == null || hex.isEmpty) return Colors.grey;
   return Color(int.parse(hex.replaceFirst('#', '0xFF')));
 }
+
+String capitalizeCategoryName(String name) {
+  final trimmed = name.trim();
+  if (trimmed.isEmpty) return trimmed;
+  return trimmed[0].toUpperCase() + trimmed.substring(1);
+}

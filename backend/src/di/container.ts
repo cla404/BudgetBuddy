@@ -9,6 +9,8 @@ import { DrizzleUserRepository } from '../infrastructure/database/repositories/d
 import { LoginUseCase } from '../domain/usecases/auth/login.usecase.js';
 import { GetCurrentUserUseCase } from '../domain/usecases/auth/get-current-user.usecase.js';
 import { RegisterUseCase } from '../domain/usecases/auth/register.usecase.js';
+import { CreateCategoryUseCase } from '../domain/usecases/categories/create-category.usecase.js';
+import { DeleteCategoryUseCase } from '../domain/usecases/categories/delete-category.usecase.js';
 import { GetCategoriesUseCase } from '../domain/usecases/categories/get-categories.usecase.js';
 import { GetBudgetProgressUseCase, GetBudgetsUseCase } from '../domain/usecases/budgets/get-budgets.usecase.js';
 import { DeleteBudgetUseCase } from '../domain/usecases/budgets/delete-budget.usecase.js';
@@ -46,6 +48,8 @@ const updateExpenseUseCase = new UpdateExpenseUseCase(expenseRepo, categoryRepo)
 const deleteExpenseUseCase = new DeleteExpenseUseCase(expenseRepo);
 
 const getCategoriesUseCase = new GetCategoriesUseCase(categoryRepo);
+const createCategoryUseCase = new CreateCategoryUseCase(categoryRepo);
+const deleteCategoryUseCase = new DeleteCategoryUseCase(categoryRepo, expenseRepo);
 
 const getBudgetsUseCase = new GetBudgetsUseCase(budgetRepo);
 const setBudgetUseCase = new SetBudgetUseCase(budgetRepo, categoryRepo);
@@ -62,7 +66,11 @@ export const expenseController = new ExpenseController(
   updateExpenseUseCase,
   deleteExpenseUseCase,
 );
-export const categoryController = new CategoryController(getCategoriesUseCase);
+export const categoryController = new CategoryController(
+  getCategoriesUseCase,
+  createCategoryUseCase,
+  deleteCategoryUseCase,
+);
 export const budgetController = new BudgetController(
   getBudgetsUseCase,
   setBudgetUseCase,

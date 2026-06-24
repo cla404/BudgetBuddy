@@ -95,7 +95,47 @@ class ExpensesNotifier extends StateNotifier<ExpensesState> {
 
     result.fold(
       (failure) => state = state.copyWith(error: failure.message),
-      (categories) => state = state.copyWith(categories: categories),
+      (categories) => state = state.copyWith(
+        categories: categories.where((c) => c.name.toLowerCase() != 'other').toList(),
+      ),
+    );
+  }
+
+  Future<Category?> createCategory(CreateCategoryParams params) async {
+    final create = _ref.read(createCategoryUseCaseProvider);
+    final result = await create(params);
+
+    return result.fold(
+      (failure) {
+        state = state.copyWith(error: failure.message);
+        return null;
+      },
+      (category) {
+        state = state.copyWith(
+          categories: [...state.categories, category],
+          error: null,
+        );
+        return category;
+      },
+    );
+  }
+
+  Future<bool> deleteCategory(String id) async {
+    final delete = _ref.read(deleteCategoryUseCaseProvider);
+    final result = await delete(id);
+
+    return result.fold(
+      (failure) {
+        state = state.copyWith(error: failure.message);
+        return false;
+      },
+      (_) {
+        state = state.copyWith(
+          categories: state.categories.where((c) => c.id != id).toList(),
+          error: null,
+        );
+        return true;
+      },
     );
   }
 

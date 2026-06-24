@@ -59,6 +59,8 @@ class _ShellScreenState extends ConsumerState<ShellScreen> with WidgetsBindingOb
         await refreshHomeDashboard(read, silent: silent);
       case 1:
         await refreshInsightsDashboard(read, silent: silent);
+      case 2:
+        await refreshBudgetsDashboard(read, silent: silent);
       default:
         break;
     }
@@ -69,6 +71,8 @@ class _ShellScreenState extends ConsumerState<ShellScreen> with WidgetsBindingOb
       case 1:
         return 'Insights';
       case 2:
+        return 'Budgets';
+      case 3:
         return 'Settings';
       default:
         return 'BudgetBuddy';
@@ -177,6 +181,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> with WidgetsBindingOb
               tabs: const [
                 GButton(icon: Icons.home_rounded, text: 'Home'),
                 GButton(icon: Icons.insights_rounded, text: 'Insights'),
+                GButton(icon: Icons.savings_rounded, text: 'Budgets'),
                 GButton(icon: Icons.settings_rounded, text: 'Settings'),
               ],
             ),

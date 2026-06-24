@@ -4,9 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/utils/app_snackbar.dart';
-import '../../../../core/utils/category_utils.dart';
 import '../../domain/entities/expense.dart';
 import '../providers/expenses_notifier.dart';
+import '../widgets/category_chip.dart';
 
 class AddExpenseScreen extends ConsumerStatefulWidget {
   const AddExpenseScreen({super.key, this.expense});
@@ -157,33 +157,25 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                   ),
             ),
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: state.categories.map((category) {
-                final selected = _selectedCategoryId == category.id;
-                final color = categoryColor(category.color);
-
-                return FilterChip(
-                  selected: selected,
-                  showCheckmark: false,
-                  label: Text(category.name),
-                  avatar: Icon(
-                    categoryIcon(category.icon),
-                    size: 18,
-                    color: selected ? Colors.white : color,
-                  ),
-                  selectedColor: color,
-                  backgroundColor: color.withValues(alpha: 0.12),
-                  labelStyle: TextStyle(
-                    color: selected ? Colors.white : color,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  side: BorderSide(color: color.withValues(alpha: 0.3)),
-                  onSelected: (_) => setState(() => _selectedCategoryId = category.id),
-                );
-              }).toList(),
-            ),
+            if (state.categories.isEmpty)
+              Text(
+                'No categories yet. Add categories in Settings.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              )
+            else
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: state.categories.map((category) {
+                  return CategoryFilterChip(
+                    category: category,
+                    selected: _selectedCategoryId == category.id,
+                    onSelected: (_) => setState(() => _selectedCategoryId = category.id),
+                  );
+                }).toList(),
+              ),
             const SizedBox(height: 20),
             TextFormField(
               controller: _descriptionController,
